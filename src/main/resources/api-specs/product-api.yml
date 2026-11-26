@@ -50,6 +50,47 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProductResponse'
 
+  /api/products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      summary: Отримати продукт за ID
+      operationId: getProductById
+      responses:
+        '200':
+          description: Знайдений продукт
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+    put:
+      summary: Оновити продукт
+      operationId: updateProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '200':
+          description: Продукт оновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+    delete:
+      summary: Видалити продукт
+      operationId: deleteProduct
+      responses:
+        '204':
+          description: Продукт видалено
+
 components:
   schemas:
     ProductRequest:
