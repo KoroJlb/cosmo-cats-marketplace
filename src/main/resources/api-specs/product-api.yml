@@ -33,6 +33,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
     post:
       summary: Створити продукт
       operationId: createProduct
@@ -49,6 +51,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
 
   /api/products/{id}:
     parameters:
@@ -68,6 +72,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
     put:
       summary: Оновити продукт
       operationId: updateProduct
@@ -84,12 +90,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
     delete:
       summary: Видалити продукт
       operationId: deleteProduct
       responses:
         '204':
           description: Продукт видалено
+        '404':
+          $ref: '#/components/responses/NotFound'
 
 components:
   schemas:
@@ -147,3 +159,37 @@ components:
         totalElements:
           type: integer
           format: int64
+
+    ProblemDetail:
+      type: object
+      description: Помилка за стандартом RFC 9457
+      properties:
+        type:
+          type: string
+          example: https://cosmo-cats.market/errors/validation
+        title:
+          type: string
+          example: Validation failed
+        status:
+          type: integer
+          example: 400
+        detail:
+          type: string
+          example: "Field 'price' must be greater than 0."
+        instance:
+          type: string
+          example: /api/products
+
+  responses:
+    BadRequest:
+      description: Помилка валідації
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    NotFound:
+      description: Ресурс не знайдено
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
