@@ -1,0 +1,108 @@
+openapi: 3.0.3
+info:
+  title: Cosmo Cats Marketplace API
+  description: API для маркетплейсу космічних товарів
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+
+paths:
+  /api/products:
+    get:
+      summary: Отримати список продуктів
+      operationId: getProducts
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Сторінка продуктів
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+    post:
+      summary: Створити продукт
+      operationId: createProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '201':
+          description: Продукт створено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+
+components:
+  schemas:
+    ProductRequest:
+      type: object
+      required: [name, price, categoryId]
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 100
+          example: Star Yarn Antigravity
+        description:
+          type: string
+          maxLength: 500
+        price:
+          type: number
+          format: decimal
+          exclusiveMinimum: true
+          minimum: 0
+          example: 19.99
+        categoryId:
+          type: integer
+          format: int64
+          example: 1
+
+    ProductResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+          format: decimal
+        categoryId:
+          type: integer
+          format: int64
+
+    ProductPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
