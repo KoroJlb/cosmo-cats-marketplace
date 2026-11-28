@@ -3,117 +3,114 @@ package com.cosmocats.marketplace.service;
 import com.cosmocats.marketplace.domain.Product;
 import com.cosmocats.marketplace.exception.CategoryNotFoundException;
 import com.cosmocats.marketplace.exception.ProductNotFoundException;
-import org.junit.jupiter.api.BeforeEach;
+import com.cosmocats.marketplace.repository.ProductRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class ProductServiceTest {
 
     @Mock
+    private ProductRepository productRepository;
+
+    @Mock
     private CategoryService categoryService;
 
+    @InjectMocks
     private ProductService productService;
 
-    @BeforeEach
-    void setUp() {
-        when(categoryService.exists(anyLong())).thenReturn(true);
-        productService = new ProductService(categoryService);
-    }
-
-    private Product newProduct(String name, Long categoryId) {
-        return Product.builder()
-                .name(name)
-                .description("desc")
-                .price(new BigDecimal("10.00"))
-                .categoryId(categoryId)
-                .build();
+    private Product product(Long id, Long categoryId) {
+        return Product.builder().id(id).name("Star Toy")
+                .price(new BigDecimal("9.99")).categoryId(categoryId).build();
     }
 
     @Test
-    void findAll_returnsFirstPage() {
-        List<Product> result = productService.findAll(0, 2);
-        assertEquals(2, result.size());
-        assertEquals(1L, result.get(0).getId());
+    void findAll_returnsContentOfPage() {
+        when(productRepository.findAll(any(PageRequest.class)))
+                .thenReturn(new PageImpl<>(List.of(product(1L, 1L))));
+        assertEquals(1, productService.findAll(0, 10).size());
     }
 
     @Test
-    void findAll_pageBeyondEnd_returnsEmptyList() {
-        assertTrue(productService.findAll(10, 10).isEmpty());
+    void count_delegatesToRepository() {
+        when(productRepository.count()).thenReturn(5L);
+        assertEquals(5L, productService.count());
     }
 
     @Test
-    void findAll_lastPartialPage() {
-        assertEquals(1, productService.findAll(1, 2).size());
+    void findById_existing() {
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product(1L, 1L)));
+        assertEquals(1L, productService.findById(1L).getId());
     }
 
     @Test
-    void count_returnsNumberOfMockProducts() {
-        assertEquals(3, productService.count());
+    void findById_missing_throws() {
+        when(productRepository.findById(9L)).thenReturn(Optional.empty());
+        assertThrows(ProductNotFoundException.class, () -> productService.findById(9L));
     }
 
     @Test
-    void findById_existing_returnsProduct() {
-        assertEquals("Antigravity Star Yarn", productService.findById(1L).getName());
-    }
-
-    @Test
-    void findById_missing_throwsNotFound() {
-        assertThrows(ProductNotFoundException.class, () -> productService.findById(999L));
-    }
-
-    @Test
-    void create_assignsIdAndStores() {
-        Product created = productService.create(newProduct("Star Toy", 1L));
-        assertNotNull(created.getId());
-        assertEquals(created, productService.findById(created.getId()));
-        assertEquals(4, productService.count());
+    void create_savesProduct() {
+        Product p = product(null, 1L);
+        when(categoryService.exists(1L)).thenReturn(true);
+        when(productRepository.save(p)).thenReturn(product(1L, 1L));
+        assertEquals(1L, productService.create(p).getId());
     }
 
     @Test
     void create_unknownCategory_throws() {
         when(categoryService.exists(99L)).thenReturn(false);
         assertThrows(CategoryNotFoundException.class,
-                () -> productService.create(newProduct("Star Toy", 99L)));
+                () -> productService.create(product(null, 99L)));
+        verify(productRepository, never()).save(any());
     }
 
     @Test
-    void update_existing_replacesProduct() {
-        Product updated = productService.update(1L, newProduct("Comet Toy", 2L));
-        assertEquals(1L, updated.getId());
-        assertEquals("Comet Toy", productService.findById(1L).getName());
+    void update_existing_saves() {
+        when(categoryService.exists(1L)).thenReturn(true);
+        when(productRepository.existsById(1L)).thenReturn(true);
+        when(productRepository.save(any(Product.class))).thenAnswer(i -> i.getArgument(0));
+        assertEquals(1L, productService.update(1L, product(null, 1L)).getId());
     }
 
     @Test
-    void update_missing_throwsNotFound() {
+    void update_missing_throws() {
+        when(categoryService.exists(1L)).thenReturn(true);
+        when(productRepository.existsById(9L)).thenReturn(false);
         assertThrows(ProductNotFoundException.class,
-                () -> productService.update(999L, newProduct("Star Toy", 1L)));
+                () -> productService.update(9L, product(null, 1L)));
     }
 
     @Test
     void update_unknownCategory_throws() {
         when(categoryService.exists(99L)).thenReturn(false);
         assertThrows(CategoryNotFoundException.class,
-                () -> productService.update(1L, newProduct("Star Toy", 99L)));
+                () -> productService.update(1L, product(null, 99L)));
     }
 
     @Test
-    void delete_existing_removesProduct() {
+    void delete_existing() {
+        when(productRepository.existsById(1L)).thenReturn(true);
         productService.delete(1L);
-        assertThrows(ProductNotFoundException.class, () -> productService.findById(1L));
+        verify(productRepository).deleteById(1L);
     }
 
     @Test
-    void delete_missing_throwsNotFound() {
-        assertThrows(ProductNotFoundException.class, () -> productService.delete(999L));
+    void delete_missing_throws() {
+        when(productRepository.existsById(9L)).thenReturn(false);
+        assertThrows(ProductNotFoundException.class, () -> productService.delete(9L));
     }
 }
