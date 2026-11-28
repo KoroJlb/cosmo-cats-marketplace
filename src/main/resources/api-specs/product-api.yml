@@ -113,6 +113,7 @@ components:
           type: string
           minLength: 3
           maxLength: 100
+          description: Must contain a cosmic term (star, galaxy, comet, ...)
           example: Star Yarn Antigravity
         description:
           type: string
