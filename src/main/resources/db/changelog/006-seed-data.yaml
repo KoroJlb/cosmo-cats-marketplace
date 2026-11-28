@@ -1,0 +1,23 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-seed-categories
+      author: korojlb
+      changes:
+        - insert:
+            tableName: categories
+            columns:
+              - column:
+                  name: id
+                  valueNumeric: 1
+              - column:
+                  name: name
+                  value: Toys
+        - insert:
+            tableName: categories
+            columns:
+              - column:
+                  name: id
+                  valueNumeric: 2
+              - column:
+                  name: name
+                  value: Food

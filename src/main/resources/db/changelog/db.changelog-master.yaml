@@ -9,3 +9,5 @@ databaseChangeLog:
       file: db/changelog/004-customers.yaml
   - include:
       file: db/changelog/005-orders.yaml
+  - include:
+      file: db/changelog/006-seed-data.yaml

@@ -1,22 +1,20 @@
 package com.cosmocats.marketplace.service;
 
-import com.cosmocats.marketplace.domain.Category;
+import com.cosmocats.marketplace.repository.CategoryRepository;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional(readOnly = true)
 public class CategoryService {
 
-    private final Map<Long, Category> categories = List.of(
-            Category.builder().id(1L).name("Toys").build(),
-            Category.builder().id(2L).name("Food").build()
-    ).stream().collect(Collectors.toMap(Category::getId, Function.identity()));
+    private final CategoryRepository categoryRepository;
+
+    public CategoryService(CategoryRepository categoryRepository) {
+        this.categoryRepository = categoryRepository;
+    }
 
     public boolean exists(Long id) {
-        return categories.containsKey(id);
+        return categoryRepository.existsById(id);
     }
 }
