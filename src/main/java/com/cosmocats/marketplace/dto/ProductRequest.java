@@ -9,6 +9,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import com.cosmocats.marketplace.validation.CosmicWordCheck;
 
 import java.math.BigDecimal;
 
@@ -21,6 +22,7 @@ public class ProductRequest {
 
     @NotBlank(message = "must not be blank")
     @Size(min = 3, max = 100, message = "must be between 3 and 100 characters")
+    @CosmicWordCheck
     private String name;
 
     @Size(max = 500, message = "must be at most 500 characters")
@@ -32,4 +34,5 @@ public class ProductRequest {
 
     @NotNull(message = "must not be null")
     private Long categoryId;
+
 }
