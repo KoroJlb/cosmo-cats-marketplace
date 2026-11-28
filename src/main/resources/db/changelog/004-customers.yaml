@@ -1,0 +1,16 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-customers
+      author: korojlb
+      changes:
+        - createSequence: { sequenceName: customer_seq, startValue: 1, incrementBy: 50 }
+        - createTable:
+            tableName: customers
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: email, type: VARCHAR(255), constraints: { nullable: false } }
+              - column: { name: name, type: VARCHAR(100), constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: customers
+            columnNames: email
+            constraintName: uq_customers_email
