@@ -1,6 +1,7 @@
 package com.cosmocats.marketplace.service;
 
 import com.cosmocats.marketplace.domain.Product;
+import com.cosmocats.marketplace.exception.CategoryNotFoundException;
 import com.cosmocats.marketplace.exception.ProductNotFoundException;
 import org.springframework.stereotype.Service;
 
@@ -17,8 +18,11 @@ public class ProductService {
 
     private final Map<Long, Product> storage = new ConcurrentHashMap<>();
     private final AtomicLong idGenerator = new AtomicLong(0);
+    private final CategoryService categoryService;
 
-    public ProductService() {
+    public ProductService(CategoryService categoryService) {
+        this.categoryService = categoryService;
+
         // mock-дані
         create(Product.builder()
                 .name("Antigravity Star Yarn")
@@ -44,12 +48,12 @@ public class ProductService {
         List<Product> all = new ArrayList<>(storage.values());
         all.sort(Comparator.comparing(Product::getId));
 
-        int from = page * size;
+        long from = (long) page * size;
         if (from >= all.size()) {
             return List.of();
         }
-        int to = Math.min(from + size, all.size());
-        return all.subList(from, to);
+        int to = (int) Math.min(from + size, all.size());
+        return all.subList((int) from, to);
     }
 
     public long count() {
@@ -65,6 +69,7 @@ public class ProductService {
     }
 
     public Product create(Product product) {
+        requireCategory(product.getCategoryId());
         long id = idGenerator.incrementAndGet();
         product.setId(id);
         storage.put(id, product);
@@ -72,15 +77,26 @@ public class ProductService {
     }
 
     public Product update(Long id, Product product) {
-        findById(id); // кине 404, якщо немає
-        product.setId(id);
-        storage.put(id, product);
-        return product;
+        requireCategory(product.getCategoryId());
+        Product updated = storage.computeIfPresent(id, (key, existing) -> {
+            product.setId(key);
+            return product;
+        });
+        if (updated == null) {
+            throw new ProductNotFoundException(id);
+        }
+        return updated;
     }
 
     public void delete(Long id) {
         if (storage.remove(id) == null) {
             throw new ProductNotFoundException(id);
+        }
+    }
+
+    private void requireCategory(Long categoryId) {
+        if (!categoryService.exists(categoryId)) {
+            throw new CategoryNotFoundException(categoryId);
         }
     }
 }
