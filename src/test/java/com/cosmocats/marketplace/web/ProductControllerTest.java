@@ -1,17 +1,19 @@
 package com.cosmocats.marketplace.web;
 
 import com.cosmocats.marketplace.domain.Product;
+import com.cosmocats.marketplace.exception.CategoryNotFoundException;
 import com.cosmocats.marketplace.exception.ProductNotFoundException;
 import com.cosmocats.marketplace.mapper.ProductMapperImpl;
+import com.cosmocats.marketplace.security.SecurityConfig;
 import com.cosmocats.marketplace.service.ProductService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import com.cosmocats.marketplace.exception.CategoryNotFoundException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -24,8 +26,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ProductController.class)
-@Import(ProductMapperImpl.class)
-
+@Import({ProductMapperImpl.class, SecurityConfig.class})
+@WithMockUser
 class ProductControllerTest {
 
     @Autowired
@@ -42,7 +44,7 @@ class ProductControllerTest {
     private static final String VALID =
             "{\"name\":\"Star Toy\",\"price\":9.99,\"categoryId\":1}";
 
-    // ---------- GET list ----------
+    //GET list
     @Test
     void getProducts_ok() throws Exception {
         when(productService.findAll(0, 10)).thenReturn(List.of(sample()));
@@ -73,7 +75,7 @@ class ProductControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
-    // ---------- GET by id ----------
+    //GET by id
     @Test
     void getById_ok() throws Exception {
         when(productService.findById(1L)).thenReturn(sample());
@@ -90,7 +92,7 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.type").value("https://cosmo-cats.market/errors/not-found"));
     }
 
-    // ---------- POST ----------
+    //POST
     @Test
     void create_valid_201() throws Exception {
         when(productService.create(any(Product.class))).thenReturn(sample());
@@ -136,7 +138,16 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.title").value("Malformed request body"));
     }
 
-    // ---------- PUT ----------
+    @Test
+    void create_unknownCategory_404() throws Exception {
+        when(productService.create(any(Product.class)))
+                .thenThrow(new CategoryNotFoundException(99L));
+        mockMvc.perform(post("/api/products").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Star Toy\",\"price\":9.99,\"categoryId\":99}"))
+                .andExpect(status().isNotFound());
+    }
+
+    //PUT
     @Test
     void update_valid_200() throws Exception {
         when(productService.update(eq(1L), any(Product.class))).thenReturn(sample());
@@ -161,7 +172,7 @@ class ProductControllerTest {
                 .andExpect(status().isNotFound());
     }
 
-    // ---------- DELETE ----------
+    //DELETE
     @Test
     void delete_204() throws Exception {
         mockMvc.perform(delete("/api/products/1"))
@@ -172,15 +183,6 @@ class ProductControllerTest {
     void delete_notFound_404() throws Exception {
         doThrow(new ProductNotFoundException(999L)).when(productService).delete(999L);
         mockMvc.perform(delete("/api/products/999"))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void create_unknownCategory_404() throws Exception {
-        when(productService.create(any(Product.class)))
-                .thenThrow(new CategoryNotFoundException(99L));
-        mockMvc.perform(post("/api/products").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Star Toy\",\"price\":9.99,\"categoryId\":99}"))
                 .andExpect(status().isNotFound());
     }
 }
