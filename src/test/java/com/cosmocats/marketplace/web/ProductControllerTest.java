@@ -185,4 +185,12 @@ class ProductControllerTest {
         mockMvc.perform(delete("/api/products/999"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void delete_accessDenied_403() throws Exception {
+        doThrow(new org.springframework.security.access.AccessDeniedException("no"))
+                .when(productService).delete(1L);
+        mockMvc.perform(delete("/api/products/1"))
+                .andExpect(status().isForbidden());
+    }
 }

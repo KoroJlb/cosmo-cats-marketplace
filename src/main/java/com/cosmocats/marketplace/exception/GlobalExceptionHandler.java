@@ -10,6 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.net.URI;
 import java.util.stream.Collectors;
@@ -88,6 +89,12 @@ public class GlobalExceptionHandler {
                                                 HttpServletRequest request) {
         return problem(HttpStatus.NOT_FOUND, "not-found", "Category not found",
                 ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        return problem(HttpStatus.FORBIDDEN, "forbidden", "Access denied",
+                "You do not have permission to perform this action", request);
     }
 
     private ProblemDetail problem(HttpStatus status, String slug, String title,
