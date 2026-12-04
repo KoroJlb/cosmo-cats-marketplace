@@ -1,8 +1,10 @@
 package com.cosmocats.marketplace.service;
 
+import com.cosmocats.marketplace.domain.Category;
 import com.cosmocats.marketplace.domain.Product;
 import com.cosmocats.marketplace.exception.CategoryNotFoundException;
 import com.cosmocats.marketplace.exception.ProductNotFoundException;
+import com.cosmocats.marketplace.repository.CategoryRepository;
 import com.cosmocats.marketplace.repository.ProductRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -16,11 +18,11 @@ import java.util.List;
 public class ProductService {
 
     private final ProductRepository productRepository;
-    private final CategoryService categoryService;
+    private final CategoryRepository categoryRepository;
 
-    public ProductService(ProductRepository productRepository, CategoryService categoryService) {
+    public ProductService(ProductRepository productRepository, CategoryRepository categoryRepository) {
         this.productRepository = productRepository;
-        this.categoryService = categoryService;
+        this.categoryRepository = categoryRepository;
     }
 
     public List<Product> findAll(int page, int size) {
@@ -37,14 +39,14 @@ public class ProductService {
 
     @Transactional
     public Product create(Product product) {
-        requireCategory(product.getCategoryId());
+        product.setCategory(requireCategory(product.getCategory().getId()));
         product.setId(null);
         return productRepository.save(product);
     }
 
     @Transactional
     public Product update(Long id, Product product) {
-        requireCategory(product.getCategoryId());
+        product.setCategory(requireCategory(product.getCategory().getId()));
         if (!productRepository.existsById(id)) {
             throw new ProductNotFoundException(id);
         }
@@ -60,9 +62,8 @@ public class ProductService {
         productRepository.deleteById(id);
     }
 
-    private void requireCategory(Long categoryId) {
-        if (!categoryService.exists(categoryId)) {
-            throw new CategoryNotFoundException(categoryId);
-        }
+    private Category requireCategory(Long categoryId) {
+        return categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new CategoryNotFoundException(categoryId));
     }
 }

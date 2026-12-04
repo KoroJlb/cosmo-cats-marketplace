@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import com.cosmocats.marketplace.exception.CategoryNotFoundException;
+import com.cosmocats.marketplace.domain.Category;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -36,7 +37,8 @@ class ProductControllerTest {
 
     private Product sample() {
         return Product.builder().id(1L).name("Star Toy")
-                .description("d").price(new BigDecimal("9.99")).categoryId(1L).build();
+                .description("d").price(new BigDecimal("9.99"))
+                .category(Category.builder().id(1L).build()).build();
     }
 
     private static final String VALID =
