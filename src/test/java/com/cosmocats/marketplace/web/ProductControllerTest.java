@@ -46,7 +46,7 @@ class ProductControllerTest {
 
     // ---------- GET list ----------
     @Test
-    void getProducts_ok() throws Exception {
+    void returnsPagedEnvelopeWithDefaults() throws Exception {
         when(productService.findAll(0, 10)).thenReturn(List.of(sample()));
         when(productService.count()).thenReturn(1L);
 
@@ -77,7 +77,7 @@ class ProductControllerTest {
 
     // ---------- GET by id ----------
     @Test
-    void getById_ok() throws Exception {
+    void returnsProductById() throws Exception {
         when(productService.findById(1L)).thenReturn(sample());
         mockMvc.perform(get("/api/products/1"))
                 .andExpect(status().isOk())
