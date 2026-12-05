@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-unique-product-name-per-category
+      author: korojlb
+      changes:
+        - addUniqueConstraint:
+            tableName: products
+            columnNames: category_id, name
+            constraintName: uq_products_category_name

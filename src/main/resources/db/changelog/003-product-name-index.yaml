@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-index-product-name
+      author: korojlb
+      changes:
+        - createIndex:
+            tableName: products
+            indexName: idx_products_name
+            columns:
+              - column: { name: name }
